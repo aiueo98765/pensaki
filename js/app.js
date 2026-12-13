@@ -1,5 +1,6 @@
 import { InkEngine } from './engine.js';
 import { buildDabs, STRIDE, DAB } from './stroke.js';
+import { steady, levelOf } from './steady.js';
 import { INKS, NIBS, PAPERS, RULES } from './inks.js';
 import { PenSound } from './sound.js';
 import * as store from './store.js';
@@ -80,13 +81,13 @@ function layout() {
 // ------------------------------------------------------------ 書く
 let cur = null, f = null, raw = null;
 const coarse = matchMedia('(pointer:coarse)').matches;
-const TAU = { mouse: [0.01, 9, 20, 38, 70], pen: [0.01, 3, 7, 16, 34], touch: [0.01, 8, 17, 32, 60] };
+const TAU = { mouse: 4, pen: 2, touch: 4 }; // 入力の段々だけを取る短い平均(ms)。震えは steady.js が取る
 
 function begin(e) {
   const [x, y] = toPage(e.clientX, e.clientY), type = e.pointerType, real = type === 'pen' && e.pressure > 0;
   const t = now(), pos = tiltOf(e);
   cur = newStroke({ mouse: !real, t0: t, id: e.pointerId });
-  f = { x, y, x1: x, y1: y, p: real ? e.pressure : -1, t, tau: (TAU[type]?.[pref.stab] ?? 10) * 0.6, ox: x, oy: y, moved: t, v: 0 };
+  f = { x, y, x1: x, y1: y, p: real ? e.pressure : -1, t, tau: pref.stab ? TAU[type] ?? 4 : 0.01, lv: levelOf(type, pref.stab), ox: x, oy: y, moved: t, v: 0 };
   raw = { x, y, p: f.p, t, pos };
   push(x, y, f.p, 0, pos);
   body.classList.add('drawing'); $('#hint').classList.add('off');
@@ -106,7 +107,7 @@ function tiltOf(e) {
   return [(az + Math.PI * 2) % (Math.PI * 2), al];
 }
 function push(x, y, p, t, pos) { cur.p.push(x, y, p, t, pos[0], pos[1]); }
-// 手ぶれ補正（時間の指数平均）を一歩進め、動いていれば点を足す
+// 入力を一歩進め、動いていれば点を足す
 function follow(x, y, p, t, pos) {
   const dt = Math.max(t - f.t, 0.2), k = 1 - Math.exp(-dt / f.tau);
   f.x1 += (x - f.x1) * k; f.y1 += (y - f.y1) * k; // 二段がけ：一段だと点ごとに角が立つ
@@ -133,7 +134,7 @@ function advance(t) { // 手が止まっていても線は追いつく
 function liveDraw() {
   const gap = Math.hypot(raw.x - f.x, raw.y - f.y) * view.z > 0.5;
   if (gap) push(raw.x, raw.y, f.p, Math.max(f.t, raw.t) - cur.t0 + f.tau * 2, raw.pos);
-  eng.live(cur.ink, buildDabs(cur, false)); dirty = true;
+  eng.live(cur.ink, buildDabs({ ...cur, p: steady(cur.p, cur.zs, f.lv) }, false)); dirty = true;
   if (gap) cur.p.length -= STRIDE;
 }
 function end() {
@@ -141,7 +142,8 @@ function end() {
   const t = now();
   const still = t - f.moved;
   for (let i = 0; i < 7 && Math.hypot(raw.x - f.x, raw.y - f.y) * view.z > 0.6; i++) follow(raw.x, raw.y, raw.p, f.t + f.tau * 0.9, raw.pos);
-  cur.rest = clamp(still, 0, 2500); cur.at = t; cur.p = Float32Array.from(cur.p);
+  if (cur.p.length > STRIDE && Math.hypot(raw.x - f.ox, raw.y - f.oy) * view.z > 0.2) push(raw.x, raw.y, f.p, f.t - cur.t0, raw.pos); // 最後は離した所ちょうどまで
+  cur.rest = clamp(still, 0, 2500); cur.at = t; cur.p = Float32Array.from(steady(cur.p, cur.zs, f.lv));
   const st = arm(cur); cur = null;
   sound.stop(); body.classList.remove('drawing');
   strokes.push(st); eng.commit(st, t); record({ add: st }); kick();
@@ -623,5 +625,5 @@ let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() 
 // 手元での確認用
 if (location.hostname === '127.0.0.1') window.__p = {
   get strokes() { return strokes; }, set strokes(v) { strokes = v; }, get view() { return view; }, get heavy() { return heavy; },
-  setView, eng, pref, inks, NIBS, PAPERS, show, arm, record, kick, newStroke, peek, image, buildDabs,
+  setView, eng, pref, inks, NIBS, PAPERS, show, arm, record, kick, newStroke, peek, image, buildDabs, steady, levelOf,
 };
