@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ペン先 — 万年筆で書く</title>
+<meta name="description" content="インクの濃淡、溜まり、乾いて浮く照りまで。ブラウザで万年筆の線が書けます。">
+<meta name="theme-color" content="#fdfdfd">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css?v=2">
+</head>
+<body>
+<main id="stage" aria-label="紙。ここに書きます"><canvas id="paper"></canvas></main>
+<div id="ring" aria-hidden="true"></div>
+
+<h1 id="title">ペン先</h1>
+<p id="hint">このまま書けます</p>
+
+<nav id="acts" aria-label="操作">
+  <button data-a="undo">戻す</button><button data-a="redo">進む</button><button data-a="erase" aria-pressed="false">消す</button>
+  <button data-a="play" class="wide">書き順を再生</button><button data-a="light" class="wide" aria-pressed="false">光にかざす</button>
+  <button data-a="pages">紙たば</button><button data-a="save">保存</button><button data-a="more">設定</button>
+</nav>
+
+<div id="cards">
+  <button class="peek" data-d="ink" aria-label="インクを選ぶ"><canvas></canvas><span></span></button>
+  <button class="peek" data-d="nib" aria-label="ペン先を選ぶ"><canvas></canvas><span></span></button>
+  <button class="peek" data-d="paper" aria-label="紙を選ぶ"><canvas></canvas><span></span></button>
+</div>
+<button id="zoom" hidden>100%</button>
+
+<section id="desk" aria-hidden="true" inert><div id="deskIn"></div></section>
+<div id="toast" role="status"></div>
+<div id="nogl" hidden><p>このブラウザではインクを描けません。<br>WebGL2 が使える Chrome・Edge・Safari の新しい版で開いてください。</p></div>
+<script type="module" src="js/app.js?v=2"></script>
+</body>
+</html>
