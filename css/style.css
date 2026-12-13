@@ -25,6 +25,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 #acts button{min-height:44px;padding:0 11px;font-size:14px;letter-spacing:.04em;white-space:nowrap;color:#3a404d;position:relative;text-shadow:var(--halo)}
 #acts button::after{content:"";position:absolute;left:11px;right:11px;bottom:9px;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .22s}
 #acts button[aria-pressed=true]{color:var(--on)}#acts button[aria-pressed=true]::after,#acts button[aria-expanded=true]::after{transform:scaleX(1)}
+#acts button[hidden]{display:none}
 #acts button:disabled{opacity:.3;cursor:default}
 @media(hover:hover){#acts button:not(:disabled):hover::after{transform:scaleX(1)}}
 
@@ -110,4 +111,5 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
   .form .grow{width:100%}.opt>span{width:100%}.opt{gap:4px}
 }
 @media(max-width:400px){#title{display:none}#acts{left:2px;justify-content:space-between}}
+@media(max-width:350px){#acts button{padding:0 4px;font-size:13px}#acts button::after{left:4px;right:4px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}

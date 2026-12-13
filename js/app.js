@@ -578,10 +578,24 @@ function toast(msg, act, fn) {
   t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), act ? 6000 : 2200);
 }
 
+// ------------------------------------------------------------ 全画面
+const root = document.documentElement, fullNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+const canFull = document.fullscreenEnabled || document.webkitFullscreenEnabled; // iPhone の Safari には無いので、そのときはボタンごと出さない
+async function toggleFull() {
+  if (cur || !canFull) return;
+  try {
+    if (fullNow()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+    else await root.webkitRequestFullscreen();
+  } catch { toast('この画面では全画面にできません。ブラウザで開いてください'); }
+}
+$('[data-a=full]').hidden = !canFull;
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => $('[data-a=full]').setAttribute('aria-pressed', !!fullNow()));
+
 // ------------------------------------------------------------ ボタンとキー
 const ACT = {
   undo: doUndo, redo: doRedo, erase: () => { closeDesk(); setErase(!erasing); }, play: startPlay, light: () => setLight(!light.on),
-  pages: () => openDesk('pages'), save: () => openDesk('save'), more: () => openDesk('more'),
+  pages: () => openDesk('pages'), save: () => openDesk('save'), full: toggleFull, more: () => openDesk('more'),
 };
 $('#acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ACT[b.dataset.a](); });
 $('#cards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openDesk(b.dataset.d); });
@@ -595,6 +609,7 @@ addEventListener('keydown', e => {
   else if (c && k === '0') { e.preventDefault(); resetZoom(); }
   else if (k === 'escape') { if (cur) cancel(); else if (light.on) setLight(false); else if (play) stopPlay(); else if (openAs) closeDesk(); else if (erasing) setErase(false); }
   else if (k === ' ' && !e.target.closest?.('button,input')) { e.preventDefault(); if (!e.repeat) { space = true; body.classList.add('pan'); } }
+  else if (!c && k === 'f' && !e.repeat) toggleFull();
   else if (!c && k === 'e') { closeDesk(); setErase(!erasing); }
   else if (!c && (k === '[' || k === ']')) { pref.size = clamp(+(pref.size + (k === ']' ? 0.1 : -0.1)).toFixed(2), 0.5, 3); keep(); peek(); toast(`線の太さ ${pref.size.toFixed(1)}倍`); }
 });
